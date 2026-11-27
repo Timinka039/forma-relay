@@ -50,6 +50,7 @@ async function tg(method, payload = {}) {
       console.error(`⚠️ ${method}: ${data.description}`)
       return null
     }
+    console.log(`   -> ${method}: ok`)
     return data.result
   } catch (error) {
     console.error(`⚠️ ${method}: ${error.message}`)
@@ -284,6 +285,7 @@ async function handleMessage(msg, state) {
   const chatId = msg.chat.id
   const text = (msg.text || '').trim()
   const isAdmin = chatId === ADMIN_ID
+  console.log(`📩 ${chatId}: ${text || '[медиа]'}`)
 
   if (!state.subscribers.includes(chatId)) state.subscribers.push(chatId)
 
