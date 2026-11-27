@@ -72,6 +72,10 @@ const SERVICE_KB = keyboard([
 ])
 
 const SERVICES = ['Мод для Minecraft', 'Telegram-бот', 'Сайт', 'Другое']
+const NAV_COMMANDS = new Set([
+  '/start', '/help', '/portfolio', '/order',
+  '🖼 Портфолио', '📝 Оставить заявку', '💬 Написать напрямую', 'Информация',
+])
 const STEPS = ['name', 'contact', 'service', 'description', 'budget', 'deadline']
 const STEP_QUESTION = {
   name: 'Как вас зовут?',
@@ -170,7 +174,21 @@ async function handleOrderStep(chatId, text, state) {
     return true
   }
 
+  if (NAV_COMMANDS.has(text)) {
+    delete state.users[chatId]
+    return false
+  }
+
   if (text.startsWith('/')) return true
+
+  if (user.step === 'service' && !SERVICES.includes(text)) {
+    await tg('sendMessage', {
+      chat_id: chatId,
+      text: 'Выберите тип работы кнопкой ниже 👇',
+      reply_markup: SERVICE_KB,
+    })
+    return true
+  }
 
   user.order[user.step] = text
   const index = STEPS.indexOf(user.step)
