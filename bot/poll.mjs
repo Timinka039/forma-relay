@@ -63,7 +63,7 @@ const keyboard = (rows) => JSON.stringify({ keyboard: rows, resize_keyboard: tru
 const noKeyboard = () => JSON.stringify({ remove_keyboard: true })
 
 const MAIN_KB = keyboard([
-  ['🖼 Портфолио', '📝 Оставить заявку'],
+  ['🖼 Работы', '📝 Оставить заявку'],
   ['💬 Написать напрямую'],
 ])
 const SERVICE_KB = keyboard([
@@ -76,7 +76,7 @@ const inlineMenu = () => JSON.stringify({
   inline_keyboard: [
     [{ text: '🚀 Открыть приложение', web_app: { url: WEBAPP_URL } }],
     [
-      { text: '🖼 Портфолио', callback_data: 'portfolio' },
+      { text: '🖼 Работы', callback_data: 'portfolio' },
       { text: '📝 Заявка', callback_data: 'order' },
     ],
     [{ text: '💬 Написать лично', url: 'https://t.me/Kot039t' }],
@@ -91,7 +91,7 @@ const SERVICES = [
 ]
 const NAV_COMMANDS = new Set([
   '/start', '/help', '/portfolio', '/order',
-  '🖼 Портфолио', '📝 Оставить заявку', '💬 Написать напрямую', 'Информация',
+  '🖼 Работы', '📝 Оставить заявку', '💬 Написать напрямую', 'Информация',
 ])
 const STEPS = ['name', 'contact', 'service', 'description', 'budget', 'deadline']
 const STEP_QUESTION = {
@@ -435,7 +435,7 @@ async function handleMessage(msg, state) {
     return
   }
 
-  if (text === '🖼 Портфолио' || text === '/portfolio') {
+  if (text === '🖼 Работы' || text === '/portfolio') {
     await showPortfolio(chatId, state)
     return
   }
