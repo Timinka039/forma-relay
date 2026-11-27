@@ -1,0 +1,49 @@
+name: Telegram relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: 'Base64 JSON с данными заявки'
+        required: true
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send order to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          echo "$PAYLOAD" | base64 -d > payload.json
+          TEXT=$(jq -r '.text' payload.json)
+          CHAT=$(jq -r '.chat_id // empty' payload.json)
+          ADMIN=$(jq -r '.admin_chat_id // empty' payload.json)
+          USER=$(jq -r '.user_id // empty' payload.json)
+          ORDER=$(jq -r '.order_id // empty' payload.json)
+
+          CHAT="${CHAT:-$CHAT_ID}"
+
+          if [ -z "$CHAT" ]; then
+            echo "chat_id is empty"; exit 1
+          fi
+
+          curl -sS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" \
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "parse_mode=HTML"
+
+          if [ -n "$ADMIN" ] && [ "$ADMIN" != "$CHAT" ]; then
+            curl -sS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${ADMIN}" \
+              --data-urlencode "text=${TEXT}" \
+              --data-urlencode "parse_mode=HTML"
+          fi
+
+          if [ -n "$USER" ]; then
+            curl -sS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${USER}" \
+              --data-urlencode "text=✅ Заявка №${ORDER} принята! Отвечу вам в ближайшее время."
+          fi
