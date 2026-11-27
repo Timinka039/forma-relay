@@ -1,6 +1,14 @@
 {
-  "offset": 162803371,
-  "users": {},
+  "offset": 162803374,
+  "users": {
+    "7451470948": {
+      "step": "contact",
+      "order": {
+        "name": "💬 Написать напрямую"
+      },
+      "username": "Kot039t"
+    }
+  },
   "portfolio": [
     {
       "id": "CNEURO",
