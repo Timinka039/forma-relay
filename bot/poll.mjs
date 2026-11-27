@@ -3,6 +3,7 @@ import path from 'node:path'
 
 const BOT_TOKEN = process.env.BOT_TOKEN
 const ADMIN_ID = Number(process.env.CHAT_ID || 7451470948)
+const WEBAPP_URL = 'https://timinka039.github.io/forma-relay/'
 const STATE_PATH = path.join('bot-data', 'state.json')
 const API = `https://api.telegram.org/bot${BOT_TOKEN}`
 
@@ -66,12 +67,28 @@ const MAIN_KB = keyboard([
   ['💬 Написать напрямую'],
 ])
 const SERVICE_KB = keyboard([
-  ['Мод для Minecraft', 'Telegram-бот'],
-  ['Сайт', 'Другое'],
+  ['Моды и плагины Minecraft', 'Модели и анимации'],
+  ['Telegram-боты и Mini App', 'Сайты и лендинги'],
   ['/cancel'],
 ])
 
-const SERVICES = ['Мод для Minecraft', 'Telegram-бот', 'Сайт', 'Другое']
+const inlineMenu = () => JSON.stringify({
+  inline_keyboard: [
+    [{ text: '🚀 Открыть приложение', web_app: { url: WEBAPP_URL } }],
+    [
+      { text: '🖼 Портфолио', callback_data: 'portfolio' },
+      { text: '📝 Заявка', callback_data: 'order' },
+    ],
+    [{ text: '💬 Написать лично', url: 'https://t.me/Kot039t' }],
+  ],
+})
+
+const SERVICES = [
+  'Моды и плагины Minecraft',
+  'Модели и анимации',
+  'Telegram-боты и Mini App',
+  'Сайты и лендинги',
+]
 const NAV_COMMANDS = new Set([
   '/start', '/help', '/portfolio', '/order',
   '🖼 Портфолио', '📝 Оставить заявку', '💬 Написать напрямую', 'Информация',
@@ -120,11 +137,11 @@ async function showPortfolio(chatId, state) {
   }
 }
 
-async function startOrder(chatId, state, msg) {
+async function startOrder(chatId, state, username = '') {
   state.users[chatId] = {
     step: 'name',
     order: {},
-    username: msg?.from?.username || '',
+    username,
   }
   await tg('sendMessage', {
     chat_id: chatId,
@@ -144,6 +161,7 @@ async function finishOrder(chatId, state) {
     `<code>${id}</code> · ${new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`,
     '',
     `👤 <b>${esc(order.name || '—')}</b>`,
+    `🆔 ID: <code>${chatId}</code>`,
     `📇 Контакт: ${esc(order.contact || '—')}`,
     `🧩 Что нужно: ${esc(order.service || '—')}`,
     `💰 Бюджет: ${esc(order.budget || '—')}`,
@@ -209,6 +227,45 @@ async function handleOrderStep(chatId, text, state) {
 }
 
 async function adminText(chatId, text, state) {
+  if (text.startsWith('/accept ')) {
+    const parts = text.slice(8).trim().split(/\s+/)
+    const target = Number(parts[0])
+    const term = parts[1] || 'обсудим'
+    const pay = parts.slice(2).join(' ') || 'обсудим'
+    if (!target) {
+      await tg('sendMessage', { chat_id: chatId, text: 'Формат: /accept ID_клиента срок оплата\nНапример: /accept 7451470948 2недели 50%_аванс' })
+      return
+    }
+    await tg('sendMessage', {
+      chat_id: target,
+      text: [
+        '✅ <b>Я принял ваш заказ</b>',
+        '',
+        `⏰ Срок: ${esc(term)}`,
+        `💰 Оплата: ${esc(pay)}`,
+        '',
+        'Если нужно что-то уточнить — пишите сюда, я на связи.',
+      ].join('\n'),
+      parse_mode: 'HTML',
+      reply_markup: inlineMenu(),
+    })
+    await tg('sendMessage', { chat_id: chatId, text: `Подтверждение отправлено клиенту ${target}.` })
+    return
+  }
+
+  if (text.startsWith('/say ')) {
+    const parts = text.slice(5).trim().split(/\s+/)
+    const target = Number(parts[0])
+    const body = parts.slice(1).join(' ')
+    if (!target || !body) {
+      await tg('sendMessage', { chat_id: chatId, text: 'Формат: /say ID_клиента текст сообщения' })
+      return
+    }
+    const ok = await tg('sendMessage', { chat_id: target, text: body })
+    await tg('sendMessage', { chat_id: chatId, text: ok ? 'Сообщение отправлено.' : 'Не удалось отправить — проверьте ID.' })
+    return
+  }
+
   if (text === '/stats') {
     await tg('sendMessage', {
       chat_id: chatId,
@@ -299,6 +356,42 @@ async function handleAdminMode(chatId, msg, state) {
   return false
 }
 
+async function handleWebAppData(msg, state) {
+  const chatId = msg.chat.id
+  let data
+  try {
+    data = JSON.parse(msg.data)
+  } catch {
+    await tg('sendMessage', { chat_id: chatId, text: 'Не удалось прочитать заявку. Попробуйте ещё раз.' })
+    return
+  }
+
+  const id = newOrderId()
+  const username = msg.from?.username ? `@${esc(msg.from.username)}` : 'не указан'
+  const text = [
+    '🆕 <b>Новая заявка из Mini App</b>',
+    `<code>${id}</code> · ${new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`,
+    '',
+    `👤 <b>${esc(data.name || '—')}</b>`,
+    `🆔 ID: <code>${chatId}</code>`,
+    `📇 Контакт: ${esc(data.contact || '—')}`,
+    `🧩 Что нужно: ${esc(data.service || '—')}`,
+    `💰 Бюджет: ${esc(data.budget || '—')}`,
+    `⏰ Сроки: ${esc(data.deadline || '—')}`,
+    `💬 Telegram: ${username}`,
+    '',
+    `<i>${esc(data.description || '—')}</i>`,
+  ].join('\n')
+
+  await tg('sendMessage', { chat_id: ADMIN_ID, text, parse_mode: 'HTML' })
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text: `✅ Заявка <code>${id}</code> принята!\n\nЯ отвечу вам здесь, в этом боте. Обычно в течение рабочего дня — как только оценю срок и стоимость.`,
+    parse_mode: 'HTML',
+    reply_markup: inlineMenu(),
+  })
+}
+
 async function handleMessage(msg, state) {
   const chatId = msg.chat.id
   const text = (msg.text || '').trim()
@@ -306,6 +399,11 @@ async function handleMessage(msg, state) {
   console.log(`📩 ${chatId}: ${text || '[медиа]'}`)
 
   if (!state.subscribers.includes(chatId)) state.subscribers.push(chatId)
+
+  if (msg.data) {
+    await handleWebAppData(msg, state)
+    return
+  }
 
   if (isAdmin && state.adminMode && (await handleAdminMode(chatId, msg, state))) return
 
@@ -320,18 +418,19 @@ async function handleMessage(msg, state) {
     await tg('sendMessage', {
       chat_id: chatId,
       text: [
-        '👋 Привет! Это студия Timinka.',
+        '👋 Привет! Это студия ФОРМА.',
         '',
-        'Делаю:',
-        '• моды для Minecraft (нейро-подруга, картошка и другие)',
-        '• Telegram-ботов',
-        '• сайты',
+        'Реализация ваших идей:',
+        '• моды и плагины Minecraft',
+        '• модели и анимации — отдельно',
+        '• Telegram-боты и Mini App',
+        '• сайты и лендинги',
         '',
-        'Хотите заказать — нажмите «Оставить заявку», я отвечу в ближайшее время.',
+        'Нажмите «Открыть приложение» — там красиво показаны работы и можно оставить заявку.',
         '',
-        'Смотреть примеры — «Портфолио».',
+        'Я сам отвечаю здесь, в боте: подтверждаю заказ, называю срок и оплату.',
       ].join('\n'),
-      reply_markup: MAIN_KB,
+      reply_markup: inlineMenu(),
     })
     return
   }
@@ -342,7 +441,7 @@ async function handleMessage(msg, state) {
   }
 
   if (text === '📝 Оставить заявку' || text === '/order') {
-    await startOrder(chatId, state, msg)
+    await startOrder(chatId, state, msg.from?.username || '')
     return
   }
 
@@ -362,6 +461,19 @@ async function handleMessage(msg, state) {
   })
 }
 
+async function handleCallback(cb, state) {
+  await tg('answerCallbackQuery', { callback_query_id: cb.id })
+  const chatId = cb.from.id
+  if (!state.subscribers.includes(chatId)) state.subscribers.push(chatId)
+  console.log(`🔘 callback ${chatId}: ${cb.data}`)
+
+  if (cb.data === 'portfolio') await showPortfolio(chatId, state)
+  else if (cb.data === 'order') await startOrder(chatId, state, cb.from.username || '')
+  else if (cb.data === 'menu') {
+    await tg('sendMessage', { chat_id: chatId, text: 'Меню 👇', reply_markup: inlineMenu() })
+  }
+}
+
 async function main() {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN не задан')
 
@@ -369,7 +481,7 @@ async function main() {
   const url = new URL(`${API}/getUpdates`)
   url.searchParams.set('offset', String(state.offset))
   url.searchParams.set('timeout', '10')
-  url.searchParams.set('allowed_updates', JSON.stringify(['message']))
+  url.searchParams.set('allowed_updates', JSON.stringify(['message', 'callback_query']))
 
   const response = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   const data = await response.json()
@@ -381,6 +493,8 @@ async function main() {
     try {
       if (update.message && !update.message.from?.is_bot) {
         await handleMessage(update.message, state)
+      } else if (update.callback_query) {
+        await handleCallback(update.callback_query, state)
       }
     } catch (error) {
       console.error('Ошибка обработки update:', error)
