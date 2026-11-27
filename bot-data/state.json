@@ -1,6 +1,12 @@
 {
-  "offset": 162803378,
-  "users": {},
+  "offset": 162803382,
+  "users": {
+    "7451470948": {
+      "step": "name",
+      "order": {},
+      "username": "Kot039t"
+    }
+  },
   "portfolio": [
     {
       "id": "CMODS",
@@ -32,7 +38,8 @@
     }
   ],
   "subscribers": [
-    7451470948
+    7451470948,
+    5218747881
   ],
   "adminMode": null
 }
