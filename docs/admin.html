@@ -96,6 +96,7 @@
         <h2>Закрытый кабинет</h2>
         <p>Только для вас. Введите пароль, чтобы увидеть заявки.</p>
         <input id="password" type="password" placeholder="Пароль" />
+        <input id="apiUrl" type="text" placeholder="Адрес сервера (не обязательно)" />
         <button class="btn primary" id="loginBtn">Войти</button>
         <div class="error" id="loginError"></div>
       </div>
@@ -127,7 +128,11 @@
     <div class="toast" id="toast">Готово</div>
 
     <script>
-      const APIS = ['https://forma-relay.up.railway.app', 'https://forma-relay.netlify.app']
+      const APIS = [
+        localStorage.getItem('forma_api_url'),
+        'https://forma-relay.up.railway.app',
+        'https://forma-relay.netlify.app',
+      ].filter(Boolean)
       let password = localStorage.getItem('forma_admin_password') || ''
       let orders = []
       let filter = 'all'
@@ -243,6 +248,13 @@
         const value = $('password').value.trim()
         if (!value) return
         password = value
+        const customApi = $('apiUrl').value.trim().replace(/\/$/, '')
+        if (customApi) {
+          localStorage.setItem('forma_api_url', customApi)
+          APIS.unshift(customApi)
+        } else {
+          localStorage.removeItem('forma_api_url')
+        }
         try {
           await load()
           localStorage.setItem('forma_admin_password', password)
@@ -267,6 +279,7 @@
         render()
       }
 
+      $('apiUrl').value = localStorage.getItem('forma_api_url') || ''
       if (password) showDashboard()
       setInterval(() => { if (!$('dashboard').hidden) load().catch(() => {}) }, 30000)
     </script>
