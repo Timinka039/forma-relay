@@ -16,16 +16,21 @@
 </head>
 <body>
   <h1>Проверка связи</h1>
-  <p>Подождите 5 секунд, потом скажите мне, где зелёная галочка.</p>
+  <p>Подождите 5 секунд, потом напишите мне, где зелёная галочка.</p>
   <div id="out"></div>
   <script>
     const tests = [
-      ['Сайт клиента (GitHub)', 'https://timinka039.github.io/forma-relay/'],
-      ['Сервер Netlify', 'https://forma-relay.netlify.app/api/orders'],
-      ['Файл заявок GitHub', 'https://raw.githubusercontent.com/Timinka039/forma-relay/main/data/orders.json'],
-      ['Сайт Railway', 'https://railway.app/'],
-      ['Сайт Replit', 'https://replit.dev/'],
-      ['Telegram API', 'https://api.telegram.org/'],
+      ['GitHub API', 'https://api.github.com/'],
+      ['Cloudflare', 'https://cloudflare.com/'],
+      ['Workers', 'https://workers.dev/'],
+      ['Pages Cloudflare', 'https://pages.dev/'],
+      ['Firebase', 'https://firebase.google.com/'],
+      ['Firebase база', 'https://firebaseio.com/'],
+      ['Web app Firebase', 'https://web.app/'],
+      ['FormSubmit', 'https://formsubmit.co/'],
+      ['Web3Forms', 'https://api.web3forms.com/'],
+      ['Netlify приложение', 'https://app.netlify.com/'],
+      ['Vercel сайт', 'https://vercel.com/'],
     ];
     const out = document.getElementById('out');
     out.innerHTML = tests.map((t, i) => `<div class="row"><span>${t[0]}</span><span class="wait" id="s${i}">проверяю…</span></div>`).join('');
