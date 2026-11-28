@@ -8,7 +8,7 @@ const textValue = (value, max = 4000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : ''
 
 // Пароль кабинета задаётся прямо здесь, чтобы не зависеть от настроек Netlify.
-const ADMIN_PASSWORD = 'forma2026'
+const ADMIN_PASSWORD = 'Timinka_Siniroh03999'
 
 export function isAdmin(password) {
   return Boolean(password && password === ADMIN_PASSWORD)
