@@ -127,7 +127,7 @@
     <div class="toast" id="toast">Готово</div>
 
     <script>
-      const API = 'https://forma-relay.netlify.app'
+      const APIS = ['https://forma-relay.up.railway.app', 'https://forma-relay.netlify.app']
       let password = localStorage.getItem('forma_admin_password') || ''
       let orders = []
       let filter = 'all'
@@ -144,14 +144,18 @@
 
       async function api(path, options = {}) {
         let response
-        try {
-          response = await fetch(API + path, {
-            ...options,
-            headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
-          })
-        } catch {
-          throw new Error('Сервер заявок ещё не подключён')
+        for (const base of APIS) {
+          try {
+            response = await fetch(base + path, {
+              ...options,
+              headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
+            })
+            if (response.ok || response.status >= 400) break
+          } catch {
+            response = null
+          }
         }
+        if (!response) throw new Error('Сервер заявок ещё не подключён')
         const data = await response.json().catch(() => ({}))
         if (!response.ok) {
           if (response.status === 404) throw new Error('Сервер заявок ещё не подключён')
