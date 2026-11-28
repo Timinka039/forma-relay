@@ -143,12 +143,20 @@
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
       async function api(path, options = {}) {
-        const response = await fetch(API + path, {
-          ...options,
-          headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
-        })
+        let response
+        try {
+          response = await fetch(API + path, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
+          })
+        } catch {
+          throw new Error('Сервер заявок ещё не подключён')
+        }
         const data = await response.json().catch(() => ({}))
-        if (!response.ok) throw new Error(data.error || 'Ошибка запроса')
+        if (!response.ok) {
+          if (response.status === 404) throw new Error('Сервер заявок ещё не подключён')
+          throw new Error(data.error || 'Ошибка запроса')
+        }
         return data
       }
 
