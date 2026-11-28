@@ -65,7 +65,12 @@
       .badge.new { background: rgba(183,255,60,.14); color: var(--accent); }
       .badge.accepted { background: rgba(74,217,255,.14); color: var(--blue); }
       .badge.done { background: rgba(255,255,255,.07); color: var(--muted); }
-      .badge.rejected { background: rgba(255,107,122,.14); color: var(--red); }
+      .badge.rejected, .badge.hidden { background: rgba(255,107,122,.14); color: var(--red); }
+      .section { margin-bottom: 36px; }
+      .section-title { font-family: 'Unbounded', sans-serif; font-size: 18px; margin: 0 0 14px; display: flex; align-items: baseline; gap: 10px; }
+      .section-title span { font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--muted); font-weight: 600; }
+      .btn.danger { background: rgba(255,107,122,.14); color: var(--red); border-color: rgba(255,107,122,.3); }
+      .btn.ghost { background: transparent; color: var(--muted); }
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; margin-bottom: 18px; }
       .field span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
       .field b { font-size: 14px; font-weight: 600; word-break: break-word; }
@@ -115,12 +120,6 @@
           <div class="stat done"><b id="countDone">0</b><small>Выполнено</small></div>
           <div class="stat"><b id="countAll">0</b><small>Всего</small></div>
         </div>
-        <div class="toolbar" id="filters">
-          <button class="filter active" data-filter="all">Все</button>
-          <button class="filter" data-filter="new">Новые</button>
-          <button class="filter" data-filter="accepted">Принятые</button>
-          <button class="filter" data-filter="done">Готовые</button>
-        </div>
         <div class="orders" id="orders"></div>
       </div>
     </div>
@@ -133,7 +132,6 @@
       const PUT_URL = 'https://api.github.com/repos/Timinka039/forma-relay/contents/data/orders.json'
       let orders = []
       let fileSha = null
-      let filter = 'all'
 
       const $ = (id) => document.getElementById(id)
       const toast = (text) => {
@@ -183,63 +181,100 @@
         }
       }
 
+      function card(o) {
+        const date = new Date(o.createdAt).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
+        const status = o.status || 'new'
+        const labels = { new: 'Новая', accepted: 'Принята', done: 'Готова', rejected: 'Не принята', hidden: 'Скрыта' }
+        const buttons = {
+          new: `
+            <button class="btn primary" data-action="accept" data-id="${escapeHtml(o.id)}">Принять</button>
+            <button class="btn danger" data-action="reject" data-id="${escapeHtml(o.id)}">Не принимать</button>
+            <button class="btn ghost" data-action="hide" data-id="${escapeHtml(o.id)}">Скрыть</button>`,
+          accepted: `
+            <button class="btn blue" data-action="done" data-id="${escapeHtml(o.id)}">Готово</button>
+            <button class="btn ghost" data-action="hide" data-id="${escapeHtml(o.id)}">Скрыть</button>`,
+          done: `<button class="btn ghost" data-action="hide" data-id="${escapeHtml(o.id)}">Скрыть</button>`,
+        }[status] || `<button class="btn primary" data-action="restore" data-id="${escapeHtml(o.id)}">Вернуть</button>`
+        return `
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">${escapeHtml(o.name)} · ${escapeHtml(o.service)}</div>
+                <div class="card-meta">${escapeHtml(o.id)} · ${escapeHtml(date)} · ${o.source === 'miniapp' ? 'из Mini App' : 'с сайта'}</div>
+              </div>
+              <span class="badge ${escapeHtml(status)}">${escapeHtml(labels[status] || status)}</span>
+            </div>
+            <div class="grid">
+              <div class="field"><span>Контакт</span><b>${escapeHtml(o.contact)}</b></div>
+              <div class="field"><span>Почта</span><b>${escapeHtml(o.email || '—')}</b></div>
+              <div class="field"><span>Telegram</span><b>${escapeHtml(o.telegramId || o.username || '—')}</b></div>
+              <div class="field"><span>Бюджет</span><b>${escapeHtml(o.budget)}</b></div>
+              <div class="field"><span>Сроки</span><b>${escapeHtml(o.deadline)}</b></div>
+            </div>
+            <div class="desc">${escapeHtml(o.description)}</div>
+            <div class="actions">
+              ${buttons}
+              <button class="btn danger" data-action="delete" data-id="${escapeHtml(o.id)}">Удалить</button>
+            </div>
+            ${o.email ? `<a class="btn" href="mailto:${escapeHtml(o.email)}?subject=${encodeURIComponent('Ваша заявка ' + o.id)}">Написать на почту</a>` : '<div class="card-meta">Почта не указана</div>'}
+          </article>`
+      }
+
       function render() {
-        const list = orders.filter((o) => filter === 'all' || o.status === filter)
-        $('countNew').textContent = orders.filter((o) => o.status === 'new').length
+        $('countNew').textContent = orders.filter((o) => (o.status || 'new') === 'new').length
         $('countWork').textContent = orders.filter((o) => o.status === 'accepted').length
         $('countDone').textContent = orders.filter((o) => o.status === 'done').length
         $('countAll').textContent = orders.length
 
-        if (!list.length) {
-          $('orders').innerHTML = '<div class="empty">Заявок пока нет. Как только придёт первая — появится здесь.</div>'
-          return
-        }
-
-        $('orders').innerHTML = list.map((o) => {
-          const date = new Date(o.createdAt).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
-          const label = { new: 'Новая', accepted: 'Принята', done: 'Готова', rejected: 'Отклонена' }[o.status] || o.status
-          return `
-            <article class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">${escapeHtml(o.name)} · ${escapeHtml(o.service)}</div>
-                  <div class="card-meta">${escapeHtml(o.id)} · ${escapeHtml(date)} · ${o.source === 'miniapp' ? 'из Mini App' : 'с сайта'}</div>
-                </div>
-                <span class="badge ${escapeHtml(o.status)}">${escapeHtml(label)}</span>
-              </div>
-              <div class="grid">
-                <div class="field"><span>Контакт</span><b>${escapeHtml(o.contact)}</b></div>
-                <div class="field"><span>Почта</span><b>${escapeHtml(o.email || '—')}</b></div>
-                <div class="field"><span>Telegram</span><b>${escapeHtml(o.telegramId || o.username || '—')}</b></div>
-                <div class="field"><span>Бюджет</span><b>${escapeHtml(o.budget)}</b></div>
-                <div class="field"><span>Сроки</span><b>${escapeHtml(o.deadline)}</b></div>
-              </div>
-              <div class="desc">${escapeHtml(o.description)}</div>
-              <div class="actions">
-                <button class="btn primary" data-accept="${escapeHtml(o.id)}">Принять заказ</button>
-                <button class="btn blue" data-done="${escapeHtml(o.id)}">Готово</button>
-              </div>
-              ${o.email ? `<a class="btn" href="mailto:${escapeHtml(o.email)}?subject=${encodeURIComponent('Ваша заявка ' + o.id)}">Написать на почту</a>` : '<div class="card-meta">Почта не указана</div>'}
-            </article>`
+        const groups = [['new', 'Не принятые'], ['accepted', 'Принятые'], ['done', 'Готовые']]
+        let html = groups.map(([status, title]) => {
+          const list = orders.filter((o) => (o.status || 'new') === status)
+          return `<section class="section">
+            <h2 class="section-title">${title} <span>${list.length}</span></h2>
+            ${list.length ? list.map(card).join('') : '<div class="empty">Пока пусто</div>'}
+          </section>`
         }).join('')
+        const other = orders.filter((o) => o.status === 'rejected' || o.status === 'hidden')
+        if (other.length) {
+          html += `<section class="section">
+            <h2 class="section-title">Скрытые и не принятые <span>${other.length}</span></h2>
+            ${other.map(card).join('')}
+          </section>`
+        }
+        $('orders').innerHTML = html
+        $('orders').onclick = handleAction
+      }
 
-        const setStatus = async (id, status, message) => {
-          try {
+      async function handleAction(event) {
+        const btn = event.target.closest('[data-action]')
+        if (!btn) return
+        const id = btn.dataset.id
+        const action = btn.dataset.action
+        if (action === 'delete' && !confirm('Удалить заявку ' + id + '?')) return
+        try {
+          if (action === 'delete') {
+            const change = (list) => {
+              const index = list.findIndex((o) => o.id === id)
+              if (index >= 0) list.splice(index, 1)
+            }
+            change(orders)
+            await saveOrders('Удалить заявку ' + id, change)
+            toast('Заявка удалена')
+          } else {
+            const status = { accept: 'accepted', done: 'done', reject: 'rejected', hide: 'hidden', restore: 'new' }[action]
             const change = (list) => {
               const item = list.find((o) => o.id === id)
               if (item) item.status = status
             }
             change(orders)
             await saveOrders(`Статус заявки ${id}: ${status}`, change)
-            await loadOrders()
-            render()
-            toast(message)
-          } catch (e) {
-            toast(e.message)
+            toast({ accept: 'Заказ принят', done: 'Отмечено как готовое', reject: 'Заявка не принята', hide: 'Заявка скрыта', restore: 'Заявка возвращена' }[action])
           }
+          await loadOrders()
+          render()
+        } catch (e) {
+          toast(e.message)
         }
-        $('orders').querySelectorAll('[data-accept]').forEach((btn) => btn.onclick = () => setStatus(btn.dataset.accept, 'accepted', 'Заказ принят'))
-        $('orders').querySelectorAll('[data-done]').forEach((btn) => btn.onclick = () => setStatus(btn.dataset.done, 'done', 'Отмечено как готовое'))
       }
 
       async function load() {
@@ -269,14 +304,6 @@
         $('login').hidden = false
         $('password').value = ''
       }
-      $('filters').onclick = (event) => {
-        const button = event.target.closest('[data-filter]')
-        if (!button) return
-        filter = button.dataset.filter
-        $('filters').querySelectorAll('.filter').forEach((b) => b.classList.toggle('active', b === button))
-        render()
-      }
-
       if (localStorage.getItem('forma_admin_password') === ADMIN_PASSWORD) showDashboard()
       setInterval(() => { if (!$('dashboard').hidden) load().catch(() => {}) }, 30000)
     </script>
