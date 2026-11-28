@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "echo 'Static site, no build needed'",
+  "outputDirectory": "docs",
+  "cleanUrls": true,
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 10
+    }
+  }
+}

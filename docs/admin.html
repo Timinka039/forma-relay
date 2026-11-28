@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080a0f" />
+    <title>ФОРМА — кабинет заявок</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #080a0f;
+        --surface: #10131b;
+        --surface-2: #151923;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #f4f6f2;
+        --muted: #9099a8;
+        --accent: #b7ff3c;
+        --red: #ff6b7a;
+        --blue: #4ad9ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Manrope', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 80% -10%, rgba(183,255,60,.12), transparent 42%);
+      }
+      button, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 20px 100px; position: relative; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 40px; }
+      .logo { display: flex; align-items: center; gap: 12px; font-family: 'Unbounded', sans-serif; font-weight: 700; letter-spacing: -.03em; font-size: 19px; }
+      .logo span { color: var(--accent); }
+      .top-right { display: flex; align-items: center; gap: 14px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(183,255,60,.12); }
+      .live { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+      h1 { font-family: 'Unbounded', sans-serif; font-size: clamp(28px, 4vw, 46px); letter-spacing: -.04em; margin: 0 0 10px; }
+      .sub { color: var(--muted); margin: 0 0 34px; font-size: 15px; }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 26px; }
+      .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+      .stat b { display: block; font-family: 'Unbounded', sans-serif; font-size: 30px; margin-bottom: 4px; }
+      .stat small { color: var(--muted); font-size: 13px; }
+      .stat.new b { color: var(--accent); }
+      .stat.work b { color: var(--blue); }
+      .stat.done b { color: var(--muted); }
+      .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+      .filter { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 9px 17px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+      .filter.active { background: var(--accent); color: #080a0f; border-color: var(--accent); }
+      .orders { display: grid; gap: 16px; }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 24px; }
+      .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+      .card-title { font-family: 'Unbounded', sans-serif; font-size: 17px; margin-bottom: 6px; }
+      .card-meta { color: var(--muted); font-size: 12px; }
+      .badge { padding: 7px 13px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+      .badge.new { background: rgba(183,255,60,.14); color: var(--accent); }
+      .badge.accepted { background: rgba(74,217,255,.14); color: var(--blue); }
+      .badge.done { background: rgba(255,255,255,.07); color: var(--muted); }
+      .badge.rejected { background: rgba(255,107,122,.14); color: var(--red); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; margin-bottom: 18px; }
+      .field span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+      .field b { font-size: 14px; font-weight: 600; word-break: break-word; }
+      .desc { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 15px; font-size: 14px; line-height: 1.6; color: #d8dde5; white-space: pre-wrap; margin-bottom: 18px; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+      .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+      .btn.primary { background: var(--accent); color: #080a0f; border-color: var(--accent); }
+      .btn.blue { background: rgba(74,217,255,.14); color: var(--blue); border-color: rgba(74,217,255,.3); }
+      .reply { display: flex; gap: 8px; }
+      .reply input { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 11px 16px; outline: none; }
+      .reply input:focus { border-color: var(--accent); }
+      .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #080a0f; padding: 13px 22px; border-radius: 999px; font-weight: 800; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+      .toast.show { opacity: 1; }
+      .login { max-width: 420px; margin: 12vh auto; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 36px; text-align: center; }
+      .login h2 { font-family: 'Unbounded', sans-serif; font-size: 22px; margin: 0 0 8px; }
+      .login p { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+      .login input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 14px 18px; outline: none; margin-bottom: 12px; }
+      .login input:focus { border-color: var(--accent); }
+      .login .btn { width: 100%; }
+      .error { color: var(--red); font-size: 13px; margin-top: 12px; }
+      .empty { text-align: center; padding: 70px 20px; color: var(--muted); border: 1px dashed var(--border); border-radius: 22px; }
+      @media (max-width: 600px) { .wrap { padding: 22px 14px 80px; } .card { padding: 18px; } }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="login" id="login">
+        <h2>Закрытый кабинет</h2>
+        <p>Только для вас. Введите пароль, чтобы увидеть заявки.</p>
+        <input id="password" type="password" placeholder="Пароль" />
+        <button class="btn primary" id="loginBtn">Войти</button>
+        <div class="error" id="loginError"></div>
+      </div>
+      <div class="wrap" id="dashboard" hidden>
+        <div class="top">
+          <div class="logo">✳ ФОРМА <span>ЗАЯВКИ</span></div>
+          <div class="top-right">
+            <div class="live"><i class="dot"></i> обновление каждые 30 сек</div>
+            <button class="btn" id="logout">Выйти</button>
+          </div>
+        </div>
+        <h1>Все заявки и заказы</h1>
+        <p class="sub">С публичного сайта и из Mini App — в одном месте.</p>
+        <div class="stats">
+          <div class="stat new"><b id="countNew">0</b><small>Новых</small></div>
+          <div class="stat work"><b id="countWork">0</b><small>Принято</small></div>
+          <div class="stat done"><b id="countDone">0</b><small>Выполнено</small></div>
+          <div class="stat"><b id="countAll">0</b><small>Всего</small></div>
+        </div>
+        <div class="toolbar" id="filters">
+          <button class="filter active" data-filter="all">Все</button>
+          <button class="filter" data-filter="new">Новые</button>
+          <button class="filter" data-filter="accepted">Принятые</button>
+          <button class="filter" data-filter="done">Готовые</button>
+        </div>
+        <div class="orders" id="orders"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast">Готово</div>
+
+    <script>
+      const API = 'https://forma-relay.vercel.app'
+      let password = localStorage.getItem('forma_admin_password') || ''
+      let orders = []
+      let filter = 'all'
+
+      const $ = (id) => document.getElementById(id)
+      const toast = (text) => {
+        const el = $('toast')
+        el.textContent = text
+        el.classList.add('show')
+        setTimeout(() => el.classList.remove('show'), 2200)
+      }
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+      async function api(path, options = {}) {
+        const response = await fetch(API + path, {
+          ...options,
+          headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.error || 'Ошибка запроса')
+        return data
+      }
+
+      function render() {
+        const list = orders.filter((o) => filter === 'all' || o.status === filter)
+        $('countNew').textContent = orders.filter((o) => o.status === 'new').length
+        $('countWork').textContent = orders.filter((o) => o.status === 'accepted').length
+        $('countDone').textContent = orders.filter((o) => o.status === 'done').length
+        $('countAll').textContent = orders.length
+
+        if (!list.length) {
+          $('orders').innerHTML = '<div class="empty">Заявок пока нет. Как только придёт первая — появится здесь.</div>'
+          return
+        }
+
+        $('orders').innerHTML = list.map((o) => {
+          const date = new Date(o.createdAt).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
+          const label = { new: 'Новая', accepted: 'Принята', done: 'Готова', rejected: 'Отклонена' }[o.status] || o.status
+          return `
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">${escapeHtml(o.name)} · ${escapeHtml(o.service)}</div>
+                  <div class="card-meta">${escapeHtml(o.id)} · ${escapeHtml(date)} · ${o.source === 'miniapp' ? 'из Mini App' : 'с сайта'}</div>
+                </div>
+                <span class="badge ${escapeHtml(o.status)}">${escapeHtml(label)}</span>
+              </div>
+              <div class="grid">
+                <div class="field"><span>Контакт</span><b>${escapeHtml(o.contact)}</b></div>
+                <div class="field"><span>Почта</span><b>${escapeHtml(o.email || '—')}</b></div>
+                <div class="field"><span>Telegram</span><b>${escapeHtml(o.telegramId || o.username || '—')}</b></div>
+                <div class="field"><span>Бюджет</span><b>${escapeHtml(o.budget)}</b></div>
+                <div class="field"><span>Сроки</span><b>${escapeHtml(o.deadline)}</b></div>
+              </div>
+              <div class="desc">${escapeHtml(o.description)}</div>
+              <div class="actions">
+                <button class="btn primary" data-accept="${escapeHtml(o.id)}">Принять заказ</button>
+                <button class="btn blue" data-done="${escapeHtml(o.id)}">Готово</button>
+              </div>
+              ${o.telegramId ? `
+                <div class="reply">
+                  <input data-chat="${escapeHtml(o.telegramId)}" placeholder="Написать клиенту через бота…" />
+                  <button class="btn" data-send="${escapeHtml(o.telegramId)}">Отправить</button>
+                </div>` : '<div class="card-meta">Клиент без Telegram — напишите на указанную почту.</div>'}
+            </article>`
+        }).join('')
+
+        $('orders').querySelectorAll('[data-accept]').forEach((btn) => btn.onclick = async () => {
+          await api('/api/orders', { method: 'PATCH', body: JSON.stringify({ id: btn.dataset.accept, status: 'accepted' }) })
+          await load()
+          toast('Заказ принят — клиент уведомлён')
+        })
+        $('orders').querySelectorAll('[data-done]').forEach((btn) => btn.onclick = async () => {
+          await api('/api/orders', { method: 'PATCH', body: JSON.stringify({ id: btn.dataset.done, status: 'done' }) })
+          await load()
+          toast('Отмечено как готовое')
+        })
+        $('orders').querySelectorAll('[data-send]').forEach((btn) => btn.onclick = async () => {
+          const input = $('orders').querySelector(`[data-chat="${btn.dataset.send}"]`)
+          if (!input.value.trim()) return toast('Введите текст')
+          await api('/api/messages', { method: 'POST', body: JSON.stringify({ chatId: Number(btn.dataset.send), text: input.value.trim() }) })
+          input.value = ''
+          toast('Сообщение отправлено ботом')
+        })
+      }
+
+      async function load() {
+        const data = await api('/api/orders')
+        orders = data.orders || []
+        render()
+      }
+
+      function showDashboard() {
+        $('login').hidden = true
+        $('dashboard').hidden = false
+        load().catch((e) => toast(e.message))
+      }
+
+      $('loginBtn').onclick = async () => {
+        const value = $('password').value.trim()
+        if (!value) return
+        password = value
+        try {
+          await load()
+          localStorage.setItem('forma_admin_password', password)
+          showDashboard()
+        } catch (e) {
+          $('loginError').textContent = e.message
+        }
+      }
+      $('logout').onclick = () => {
+        localStorage.removeItem('forma_admin_password')
+        password = ''
+        orders = []
+        $('dashboard').hidden = true
+        $('login').hidden = false
+        $('password').value = ''
+      }
+      $('filters').onclick = (event) => {
+        const button = event.target.closest('[data-filter]')
+        if (!button) return
+        filter = button.dataset.filter
+        $('filters').querySelectorAll('.filter').forEach((b) => b.classList.toggle('active', b === button))
+        render()
+      }
+
+      if (password) showDashboard()
+      setInterval(() => { if (!$('dashboard').hidden) load().catch(() => {}) }, 30000)
+    </script>
+  </body>
+</html>
