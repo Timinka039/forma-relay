@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Проверка связи</title>
+  <style>
+    body { background:#080a0f; color:#f4f6f2; font:16px/1.5 sans-serif; margin:0; padding:24px; }
+    h1 { font-size:22px; margin:0 0 8px; }
+    p { color:#9099a8; margin:0 0 24px; }
+    .row { display:flex; justify-content:space-between; gap:16px; background:#151923; border:1px solid #ffffff17; border-radius:14px; padding:14px 18px; margin-bottom:10px; }
+    .ok { color:#b7ff3c; font-weight:800; }
+    .bad { color:#ff6b7a; font-weight:800; }
+    .wait { color:#9099a8; }
+  </style>
+</head>
+<body>
+  <h1>Проверка связи</h1>
+  <p>Подождите 5 секунд, потом скажите мне, где зелёная галочка.</p>
+  <div id="out"></div>
+  <script>
+    const tests = [
+      ['Сайт клиента (GitHub)', 'https://timinka039.github.io/forma-relay/'],
+      ['Сервер Netlify', 'https://forma-relay.netlify.app/api/orders'],
+      ['Файл заявок GitHub', 'https://raw.githubusercontent.com/Timinka039/forma-relay/main/data/orders.json'],
+      ['Сайт Railway', 'https://railway.app/'],
+      ['Сайт Replit', 'https://replit.dev/'],
+      ['Telegram API', 'https://api.telegram.org/'],
+    ];
+    const out = document.getElementById('out');
+    out.innerHTML = tests.map((t, i) => `<div class="row"><span>${t[0]}</span><span class="wait" id="s${i}">проверяю…</span></div>`).join('');
+    tests.forEach((t, i) => {
+      fetch(t[1], { mode: 'no-cors', cache: 'no-store' })
+        .then(() => { document.getElementById('s' + i).className = 'ok'; document.getElementById('s' + i).textContent = 'РАБОТАЕТ ✅'; })
+        .catch(() => { document.getElementById('s' + i).className = 'bad'; document.getElementById('s' + i).textContent = 'НЕ РАБОТАЕТ ❌'; });
+    });
+  </script>
+</body>
+</html>
