@@ -2,7 +2,7 @@ const REPO = 'Timinka039/forma-relay'
 const BRANCH = 'main'
 
 const ghHeaders = () => ({
-  Authorization: `Bearer ${process.env.GH_TOKEN}`,
+  Authorization: `Bearer ${process.env.GH_TOKEN || process.env.GITHUB_TOKEN}`,
   Accept: 'application/vnd.github+json',
   'Content-Type': 'application/json',
 })
