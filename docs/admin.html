@@ -151,7 +151,8 @@
         'Content-Type': 'application/json',
       })
       const decode = (base64) => {
-        const bytes = Uint8Array.from(base64.replace(/\s/g, ''), (c) => c.charCodeAt(0))
+        const binary = atob(base64.replace(/\s/g, ''))
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
         return JSON.parse(new TextDecoder().decode(bytes))
       }
       const encode = (value) => {
