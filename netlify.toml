@@ -3,6 +3,16 @@
   publish = "docs"
   functions = "netlify/functions"
 
+[[redirects]]
+  from = "/api/orders"
+  to = "/.netlify/functions/orders"
+  status = 200
+
+[[redirects]]
+  from = "/api/messages"
+  to = "/.netlify/functions/messages"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
