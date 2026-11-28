@@ -168,13 +168,19 @@
         orders = decode(data.content)
         fileSha = data.sha
       }
-      async function saveOrders(message) {
-        const response = await fetch(PUT_URL, {
-          method: 'PUT',
-          headers: ghHeaders(),
-          body: JSON.stringify({ message, content: encode(orders), branch: 'main', sha: fileSha }),
-        })
-        if (!response.ok) throw new Error('Не удалось сохранить изменения на GitHub')
+      async function saveOrders(message, change) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const response = await fetch(PUT_URL, {
+            method: 'PUT',
+            headers: ghHeaders(),
+            body: JSON.stringify({ message, content: encode(orders), branch: 'main', sha: fileSha }),
+          })
+          if (response.ok) return
+          const data = await response.json().catch(() => ({}))
+          if (attempt === 2) throw new Error('Не удалось сохранить: ' + response.status + ' ' + (data.message || ''))
+          await loadOrders()
+          if (change) change(orders)
+        }
       }
 
       function render() {
@@ -219,10 +225,13 @@
 
         const setStatus = async (id, status, message) => {
           try {
-            const item = orders.find((o) => o.id === id)
-            if (!item) return
-            item.status = status
-            await saveOrders(`Статус заявки ${id}: ${status}`)
+            const change = (list) => {
+              const item = list.find((o) => o.id === id)
+              if (item) item.status = status
+            }
+            change(orders)
+            await saveOrders(`Статус заявки ${id}: ${status}`, change)
+            await loadOrders()
             render()
             toast(message)
           } catch (e) {
