@@ -162,7 +162,7 @@
         return btoa(binary)
       }
       async function loadOrders() {
-        const response = await fetch(FILE_URL, { headers: ghHeaders() })
+        const response = await fetch(FILE_URL + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' })
         if (!response.ok) throw new Error('Не удалось прочитать заявки с GitHub')
         const data = await response.json()
         orders = decode(data.content)
