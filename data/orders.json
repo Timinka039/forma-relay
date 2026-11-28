@@ -12,7 +12,7 @@
     "deadline": "обсудим",
     "description": "Проверка кнопки принятия заявки",
     "source": "site",
-    "status": "new"
+    "status": "accepted"
   },
   {
     "id": "TEST-2RX2",
