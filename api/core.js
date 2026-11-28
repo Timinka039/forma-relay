@@ -2,7 +2,7 @@ import { readRepoFile, writeRepoFile, telegram, newId } from './_lib.js'
 
 const ORDERS_FILE = 'data/orders.json'
 const MESSAGES_FILE = 'data/messages.json'
-const ADMIN_ID = Number(process.env.ADMIN_CHAT_ID || 7451470948)
+const ADMIN_ID = Number(process.env.ADMIN_CHAT_ID || 0)
 
 const textValue = (value, max = 4000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : ''

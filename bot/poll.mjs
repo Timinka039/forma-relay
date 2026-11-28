@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const BOT_TOKEN = process.env.BOT_TOKEN
-const ADMIN_ID = Number(process.env.CHAT_ID || 7451470948)
+const ADMIN_ID = Number(process.env.CHAT_ID || 0)
 const WEBAPP_URL = 'https://timinka039.github.io/forma-relay/'
 const STATE_PATH = path.join('bot-data', 'state.json')
 const API = `https://api.telegram.org/bot${BOT_TOKEN}`
@@ -233,7 +233,7 @@ async function adminText(chatId, text, state) {
     const term = parts[1] || 'обсудим'
     const pay = parts.slice(2).join(' ') || 'обсудим'
     if (!target) {
-      await tg('sendMessage', { chat_id: chatId, text: 'Формат: /accept ID_клиента срок оплата\nНапример: /accept 7451470948 2недели 50%_аванс' })
+      await tg('sendMessage', { chat_id: chatId, text: 'Формат: /accept ID_клиента срок оплата\nНапример: /accept 123456789 2недели 50%_аванс' })
       return
     }
     await tg('sendMessage', {

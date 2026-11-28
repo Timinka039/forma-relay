@@ -28,7 +28,7 @@ jobs:
       - name: Poll Telegram
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: 7451470948
+          CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
         run: node bot/poll.mjs
 
       - name: Save state
