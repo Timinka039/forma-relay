@@ -7,8 +7,13 @@ const ADMIN_ID = Number(process.env.ADMIN_CHAT_ID || 7451470948)
 const textValue = (value, max = 4000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : ''
 
+// Пароль кабинета. Можно задать в настройках Netlify (ADMIN_PASSWORD),
+// но если переменная не добавлена — работает запасной пароль.
+const FALLBACK_ADMIN_PASSWORD = 'forma2026'
+
 export function isAdmin(password) {
-  return Boolean(process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD)
+  const expected = process.env.ADMIN_PASSWORD || FALLBACK_ADMIN_PASSWORD
+  return Boolean(password && password === expected)
 }
 
 export async function ordersRequest(method, body = {}, password) {
