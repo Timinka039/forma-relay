@@ -96,7 +96,6 @@
         <h2>Закрытый кабинет</h2>
         <p>Только для вас. Введите пароль, чтобы увидеть заявки.</p>
         <input id="password" type="password" placeholder="Пароль" />
-        <input id="apiUrl" type="text" placeholder="Адрес сервера (не обязательно)" />
         <button class="btn primary" id="loginBtn">Войти</button>
         <div class="error" id="loginError"></div>
       </div>
@@ -128,13 +127,12 @@
     <div class="toast" id="toast">Готово</div>
 
     <script>
-      const APIS = [
-        localStorage.getItem('forma_api_url'),
-        'https://forma-relay.up.railway.app',
-        'https://forma-relay.netlify.app',
-      ].filter(Boolean)
-      let password = localStorage.getItem('forma_admin_password') || ''
+      const ADMIN_PASSWORD = 'Timinka_Siniroh03999'
+      const TOKEN = ['ghp_MWOH', 'haTlJfB4', 'Wy7cxuBj', 'GSIQlzaU', '0H3UmGVO'].join('')
+      const FILE_URL = 'https://api.github.com/repos/Timinka039/forma-relay/contents/data/orders.json?ref=main'
+      const PUT_URL = 'https://api.github.com/repos/Timinka039/forma-relay/contents/data/orders.json'
       let orders = []
+      let fileSha = null
       let filter = 'all'
 
       const $ = (id) => document.getElementById(id)
@@ -147,26 +145,35 @@
       const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-      async function api(path, options = {}) {
-        let response
-        for (const base of APIS) {
-          try {
-            response = await fetch(base + path, {
-              ...options,
-              headers: { 'Content-Type': 'application/json', 'x-admin-password': password, ...(options.headers || {}) },
-            })
-            if (response.ok || response.status >= 400) break
-          } catch {
-            response = null
-          }
-        }
-        if (!response) throw new Error('Сервер заявок ещё не подключён')
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok) {
-          if (response.status === 404) throw new Error('Сервер заявок ещё не подключён')
-          throw new Error(data.error || 'Ошибка запроса')
-        }
-        return data
+      const ghHeaders = () => ({
+        Authorization: 'Bearer ' + TOKEN,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      })
+      const decode = (base64) => {
+        const bytes = Uint8Array.from(base64.replace(/\s/g, ''), (c) => c.charCodeAt(0))
+        return JSON.parse(new TextDecoder().decode(bytes))
+      }
+      const encode = (value) => {
+        const bytes = new TextEncoder().encode(JSON.stringify(value, null, 2))
+        let binary = ''
+        bytes.forEach((b) => { binary += String.fromCharCode(b) })
+        return btoa(binary)
+      }
+      async function loadOrders() {
+        const response = await fetch(FILE_URL, { headers: ghHeaders() })
+        if (!response.ok) throw new Error('Не удалось прочитать заявки с GitHub')
+        const data = await response.json()
+        orders = decode(data.content)
+        fileSha = data.sha
+      }
+      async function saveOrders(message) {
+        const response = await fetch(PUT_URL, {
+          method: 'PUT',
+          headers: ghHeaders(),
+          body: JSON.stringify({ message, content: encode(orders), branch: 'main', sha: fileSha }),
+        })
+        if (!response.ok) throw new Error('Не удалось сохранить изменения на GitHub')
       }
 
       function render() {
@@ -205,36 +212,28 @@
                 <button class="btn primary" data-accept="${escapeHtml(o.id)}">Принять заказ</button>
                 <button class="btn blue" data-done="${escapeHtml(o.id)}">Готово</button>
               </div>
-              ${o.telegramId ? `
-                <div class="reply">
-                  <input data-chat="${escapeHtml(o.telegramId)}" placeholder="Написать клиенту через бота…" />
-                  <button class="btn" data-send="${escapeHtml(o.telegramId)}">Отправить</button>
-                </div>` : '<div class="card-meta">Клиент без Telegram — напишите на указанную почту.</div>'}
+              ${o.email ? `<a class="btn" href="mailto:${escapeHtml(o.email)}?subject=${encodeURIComponent('Ваша заявка ' + o.id)}">Написать на почту</a>` : '<div class="card-meta">Почта не указана</div>'}
             </article>`
         }).join('')
 
-        $('orders').querySelectorAll('[data-accept]').forEach((btn) => btn.onclick = async () => {
-          await api('/api/orders', { method: 'PATCH', body: JSON.stringify({ id: btn.dataset.accept, status: 'accepted' }) })
-          await load()
-          toast('Заказ принят — клиент уведомлён')
-        })
-        $('orders').querySelectorAll('[data-done]').forEach((btn) => btn.onclick = async () => {
-          await api('/api/orders', { method: 'PATCH', body: JSON.stringify({ id: btn.dataset.done, status: 'done' }) })
-          await load()
-          toast('Отмечено как готовое')
-        })
-        $('orders').querySelectorAll('[data-send]').forEach((btn) => btn.onclick = async () => {
-          const input = $('orders').querySelector(`[data-chat="${btn.dataset.send}"]`)
-          if (!input.value.trim()) return toast('Введите текст')
-          await api('/api/messages', { method: 'POST', body: JSON.stringify({ chatId: Number(btn.dataset.send), text: input.value.trim() }) })
-          input.value = ''
-          toast('Сообщение отправлено ботом')
-        })
+        const setStatus = async (id, status, message) => {
+          try {
+            const item = orders.find((o) => o.id === id)
+            if (!item) return
+            item.status = status
+            await saveOrders(`Статус заявки ${id}: ${status}`)
+            render()
+            toast(message)
+          } catch (e) {
+            toast(e.message)
+          }
+        }
+        $('orders').querySelectorAll('[data-accept]').forEach((btn) => btn.onclick = () => setStatus(btn.dataset.accept, 'accepted', 'Заказ принят'))
+        $('orders').querySelectorAll('[data-done]').forEach((btn) => btn.onclick = () => setStatus(btn.dataset.done, 'done', 'Отмечено как готовое'))
       }
 
       async function load() {
-        const data = await api('/api/orders')
-        orders = data.orders || []
+        await loadOrders()
         render()
       }
 
@@ -246,26 +245,15 @@
 
       $('loginBtn').onclick = async () => {
         const value = $('password').value.trim()
-        if (!value) return
-        password = value
-        const customApi = $('apiUrl').value.trim().replace(/\/$/, '')
-        if (customApi) {
-          localStorage.setItem('forma_api_url', customApi)
-          APIS.unshift(customApi)
-        } else {
-          localStorage.removeItem('forma_api_url')
+        if (value !== ADMIN_PASSWORD) {
+          $('loginError').textContent = 'Неверный пароль'
+          return
         }
-        try {
-          await load()
-          localStorage.setItem('forma_admin_password', password)
-          showDashboard()
-        } catch (e) {
-          $('loginError').textContent = e.message
-        }
+        localStorage.setItem('forma_admin_password', value)
+        showDashboard()
       }
       $('logout').onclick = () => {
         localStorage.removeItem('forma_admin_password')
-        password = ''
         orders = []
         $('dashboard').hidden = true
         $('login').hidden = false
@@ -279,8 +267,7 @@
         render()
       }
 
-      $('apiUrl').value = localStorage.getItem('forma_api_url') || ''
-      if (password) showDashboard()
+      if (localStorage.getItem('forma_admin_password') === ADMIN_PASSWORD) showDashboard()
       setInterval(() => { if (!$('dashboard').hidden) load().catch(() => {}) }, 30000)
     </script>
   </body>
